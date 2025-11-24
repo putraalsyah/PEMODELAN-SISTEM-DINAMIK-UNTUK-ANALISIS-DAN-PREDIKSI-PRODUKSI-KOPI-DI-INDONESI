@@ -1,0 +1,13 @@
+OUTPUT/
+JURNAL/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# CSV besar (opsional kalau mau exclude)
+*.csv

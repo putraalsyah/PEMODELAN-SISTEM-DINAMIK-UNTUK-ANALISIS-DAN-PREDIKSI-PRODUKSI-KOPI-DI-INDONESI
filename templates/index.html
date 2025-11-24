@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pemodelan Sistem Dinamik Produksi Kopi Indonesia</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.1em;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            color: #555;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .control-group select,
+        .control-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .control-group select:focus,
+        .control-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .scenario-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .scenario-info p {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            margin-top: 10px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .metric-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .metric-box .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .metric-box .value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .metric-box .unit {
+            font-size: 0.8em;
+            opacity: 0.8;
+        }
+
+        .plot-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .plot-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .footer {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .footer p {
+            color: #7f8c8d;
+        }
+
+        @media (max-width: 968px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🌱 Pemodelan Sistem Dinamik Produksi Kopi Indonesia</h1>
+            <p>Analisis dan Prediksi Produksi Kopi dengan Pendekatan System Dynamics</p>
+            <p style="font-size: 0.9em; margin-top: 10px;">UTS Pemodelan dan Simulasi - 2025/2026</p>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="grid">
+            <!-- Control Panel -->
+            <div class="card">
+                <h2>⚙️ Kontrol Simulasi</h2>
+                
+                <div class="control-group">
+                    <label for="scenario">Pilih Skenario:</label>
+                    <select id="scenario" onchange="updateScenarioInfo()">
+                        <option value="baseline">Baseline (Normal)</option>
+                        <option value="optimistic">Optimistic (Favorable)</option>
+                        <option value="pessimistic">Pessimistic (Challenging)</option>
+                    </select>
+                </div>
+
+                <div id="scenarioInfo" class="scenario-info">
+                    <p><strong>Kondisi:</strong> Normal, pertumbuhan moderat</p>
+                    <p><strong>Curah Hujan:</strong> 2500 mm/tahun</p>
+                    <p><strong>Suhu:</strong> 27.5°C</p>
+                    <p><strong>Harga:</strong> +3% per tahun</p>
+                </div>
+
+                <div class="control-group">
+                    <label for="years">Tahun Prediksi:</label>
+                    <input type="number" id="years" min="5" max="20" value="10">
+                </div>
+
+                <button class="btn" onclick="runSimulation()">
+                    🚀 Jalankan Simulasi
+                </button>
+
+                <button class="btn btn-secondary" onclick="compareScenarios()">
+                    📊 Bandingkan Semua Skenario
+                </button>
+
+                <button class="btn btn-secondary" onclick="showHistorical()">
+                    📈 Lihat Data Historis
+                </button>
+            </div>
+
+            <!-- Results Panel -->
+            <div class="card">
+                <h2>📊 Hasil Simulasi</h2>
+
+                <!-- Tabs -->
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('prediction')">Prediksi</button>
+                    <button class="tab" onclick="switchTab('comparison')">Perbandingan</button>
+                    <button class="tab" onclick="switchTab('historical')">Data Historis</button>
+                </div>
+
+                <!-- Loading -->
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Menjalankan simulasi model sistem dinamik...</p>
+                </div>
+
+                <!-- Tab Contents -->
+                <div id="predictionTab" class="tab-content active">
+                    <div id="results" style="display: none;">
+                        <div class="result-grid">
+                            <div class="metric-box">
+                                <div class="label">Produksi Saat Ini</div>
+                                <div class="value" id="currentProd">-</div>
+                                <div class="unit">ribu ton</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="label">Prediksi Produksi</div>
+                                <div class="value" id="finalProd">-</div>
+                                <div class="unit">ribu ton</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="label">Pertumbuhan</div>
+                                <div class="value" id="growth">-</div>
+                                <div class="unit">%</div>
+                            </div>
+                        </div>
+
+                        <div class="plot-container">
+                            <h3>Grafik Prediksi Produksi</h3>
+                            <img id="predictionPlot" src="" alt="Prediction Plot">
+                        </div>
+                    </div>
+
+                    <div id="emptyState" style="text-align: center; padding: 60px 20px; color: #999;">
+                        <div style="font-size: 4em; margin-bottom: 20px;">📊</div>
+                        <h3>Belum Ada Hasil Simulasi</h3>
+                        <p>Pilih skenario dan klik "Jalankan Simulasi" untuk melihat hasil</p>
+                    </div>
+                </div>
+
+                <div id="comparisonTab" class="tab-content">
+                    <div class="plot-container">
+                        <h3>Perbandingan Semua Skenario</h3>
+                        <div id="comparisonContent" style="color: #999;">
+                            Klik "Bandingkan Semua Skenario" untuk melihat perbandingan
+                        </div>
+                    </div>
+                </div>
+
+                <div id="historicalTab" class="tab-content">
+                    <div class="plot-container">
+                        <h3>Data Historis Produksi Kopi 2010-2024</h3>
+                        <div id="historicalContent" style="color: #999;">
+                            Klik "Lihat Data Historis" untuk menampilkan grafik
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Info Card -->
+        <div class="result-card">
+            <h2>ℹ️ Informasi Model</h2>
+            <div style="line-height: 1.8; color: #555;">
+                <p><strong>Model Sistem Dinamik</strong> ini menggunakan tiga variabel state utama:</p>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li><strong>Produksi (P):</strong> Total produksi kopi dalam ribu ton</li>
+                    <li><strong>Luas Lahan (L):</strong> Total area perkebunan kopi dalam ribu hektar</li>
+                    <li><strong>Produktivitas (Y):</strong> Hasil per hektar dalam ton/ha</li>
+                </ul>
+                <p style="margin-top: 15px;"><strong>Faktor-faktor yang Dipertimbangkan:</strong></p>
+                <ul style="margin-left: 20px; margin-top: 10px;">
+                    <li>Curah hujan dan suhu (faktor iklim)</li>
+                    <li>Harga kopi internasional (faktor ekonomi)</li>
+                    <li>Peningkatan teknologi pertanian</li>
+                    <li>Investasi dan degradasi lahan</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p><strong>Pemodelan Sistem Dinamik Produksi Kopi Indonesia</strong></p>
+            <p>UTS Pemodelan dan Simulasi Semester 5 - Tahun 2025/2026</p>
+            <p style="margin-top: 10px; font-size: 0.9em;">
+                Menggunakan Python (Flask, SciPy, NumPy, Matplotlib) | 
+                Model: System Dynamics with Differential Equations
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Scenario descriptions
+        const scenarios = {
+            baseline: {
+                description: 'Normal, pertumbuhan moderat',
+                rainfall: '2500 mm/tahun',
+                temperature: '27.5°C',
+                price: '+3% per tahun'
+            },
+            optimistic: {
+                description: 'Iklim optimal, harga naik, investasi tinggi',
+                rainfall: '2550 mm/tahun',
+                temperature: '27.0°C',
+                price: '+5% per tahun'
+            },
+            pessimistic: {
+                description: 'Perubahan iklim negatif, harga stagnan',
+                rainfall: '2350 mm/tahun',
+                temperature: '28.0°C',
+                price: '+1% per tahun'
+            }
+        };
+
+        function updateScenarioInfo() {
+            const scenario = document.getElementById('scenario').value;
+            const info = scenarios[scenario];
+            
+            document.getElementById('scenarioInfo').innerHTML = `
+                <p><strong>Kondisi:</strong> ${info.description}</p>
+                <p><strong>Curah Hujan:</strong> ${info.rainfall}</p>
+                <p><strong>Suhu:</strong> ${info.temperature}</p>
+                <p><strong>Harga:</strong> ${info.price}</p>
+            `;
+        }
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').classList.toggle('active', show);
+        }
+
+        async function runSimulation() {
+            const scenario = document.getElementById('scenario').value;
+            const years = document.getElementById('years').value;
+
+            showLoading(true);
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+
+            try {
+                const response = await fetch('/simulate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ scenario, years })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Update metrics
+                    document.getElementById('currentProd').textContent = 
+                        result.summary.current_production.toFixed(1);
+                    document.getElementById('finalProd').textContent = 
+                        result.summary.final_production.toFixed(1);
+                    document.getElementById('growth').textContent = 
+                        result.summary.growth_percent > 0 ? 
+                        '+' + result.summary.growth_percent.toFixed(1) : 
+                        result.summary.growth_percent.toFixed(1);
+
+                    // Load plot
+                    const plotResponse = await fetch('/plot/prediction');
+                    const plotData = await plotResponse.json();
+                    
+                    if (plotData.success) {
+                        document.getElementById('predictionPlot').src = 
+                            'data:image/png;base64,' + plotData.image;
+                    }
+
+                    document.getElementById('results').style.display = 'block';
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function compareScenarios() {
+            switchTab('comparison');
+            showLoading(true);
+
+            try {
+                const response = await fetch('/compare');
+                const result = await response.json();
+
+                if (result.success) {
+                    const plotResponse = await fetch('/plot/prediction');
+                    const plotData = await plotResponse.json();
+                    
+                    if (plotData.success) {
+                        document.getElementById('comparisonContent').innerHTML = `
+                            <img src="data:image/png;base64,${plotData.image}" 
+                                 style="max-width: 100%; height: auto; border-radius: 8px;">
+                        `;
+                    }
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function showHistorical() {
+            switchTab('historical');
+            showLoading(true);
+
+            try {
+                const plotResponse = await fetch('/plot/historical');
+                const plotData = await plotResponse.json();
+                
+                if (plotData.success) {
+                    document.getElementById('historicalContent').innerHTML = `
+                        <img src="data:image/png;base64,${plotData.image}" 
+                             style="max-width: 100%; height: auto; border-radius: 8px;">
+                    `;
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+    </script>
+</body>
+</html>
